@@ -1,5 +1,11 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trail Making</title>
+<meta name="claude:search" content="A timed connect-the-circles game modeled on the Trail Making Test from neuropsychology. Players tap numbered and lettered circles in order on a graph-paper sheet: numbers only, numbers alternating with letters, or numbers alternating with the letters of a word. A Ladder mode starts with five-letter words and adds or removes a letter depending on errors.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +27,10 @@
   --font-display:"Archivo","Arial Narrow",system-ui,sans-serif;
   --font-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -35,8 +45,9 @@
   --shadow:rgba(0,0,0,.45); color-scheme:dark;
 }
 
+[hidden]{display:none!important}
 html,body{height:100%}
-body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px}
 
 .app{
   height:100%;box-sizing:border-box;max-width:1240px;margin:0 auto;
@@ -67,10 +78,12 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-
 
 .btn{font:700 14px/1 var(--font-body);padding:10px 14px;border-radius:6px;border:1px solid var(--rule);
   background:var(--sheet);color:var(--ink);cursor:pointer}
-@media (hover:hover){ .btn:hover{border-color:var(--trail);color:var(--trail)} }
+@media (hover:hover){ .btn:not(:disabled):hover{border-color:var(--trail);color:var(--trail)} }
 .btn.primary{background:var(--trail);border-color:var(--trail);color:var(--sheet)}
 @media (hover:hover){ .btn.primary:hover{color:var(--sheet);filter:brightness(1.08)} }
 .btn.plain{border-color:transparent;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding-inline:6px}
+.btn.small{font-size:13px;padding-block:7px}
+.btn:disabled{opacity:.45;cursor:default}
 
 button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 
@@ -82,7 +95,23 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 /* Fixed widths so a counter gaining a digit never reflows the header */
 #time{min-width:6ch} #errors{min-width:2ch} #progress{min-width:5ch}
 
-/* Prompt line, with the word strip in Word mode */
+/* Ladder strip: word lengths 3–12 as rungs. Dark = the current length; tinted = reached so far.
+   The three dots count words in a row with more than 2 errors. */
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.ladder .grp{display:flex;align-items:center;gap:8px}
+.lbl{font:700 11px/1 var(--font-display);font-stretch:90%;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rungs{display:flex;gap:3px;margin:0;padding:0;list-style:none}
+.rungs li{display:grid;place-items:center;min-width:26px;height:28px;padding-inline:3px;box-sizing:border-box;
+  font:600 13px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted);
+  background:var(--sheet);border:1px solid var(--rule);border-radius:3px;
+  transition:background .25s, color .25s, border-color .25s}
+.rungs li.reached{background:var(--trail-soft);color:var(--trail);border-color:var(--trail-soft)}
+.rungs li.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.dots{display:flex;gap:5px}
+.dots i{width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--muted);transition:background .25s, border-color .25s}
+.dots i.hit{background:var(--error);border-color:var(--error)}
+
+/* Prompt line, with the word strip in Word and Ladder modes */
 .cue{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:1.9em}
 .prompt{margin:0;flex:1 1 320px;min-width:0;font-size:15px;line-height:1.4;color:var(--muted)}
 .prompt b{color:var(--ink);font-weight:700}
@@ -92,10 +121,12 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 .prompt{display:grid}
 .prompt > span{grid-area:1 / 1;visibility:hidden}
 .prompt > span.show{visibility:visible}
+/* Each message has a long and a short version. Phones use the short ones in the word modes,
+   where the Spell row right below already shows the word. */
+.prompt > .short{display:none}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 .word{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0}
-.word .lbl{font:700 11px/1 var(--font-display);font-stretch:90%;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .tiles{display:flex;flex-wrap:wrap;gap:3px}
 .tiles span{display:grid;place-items:center;width:1.7em;height:1.9em;box-sizing:border-box;
   font:700 15px/1 var(--font-body);color:var(--muted);background:var(--sheet);
@@ -108,7 +139,10 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 .hl input:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 
 /* The answer sheet */
-.board{position:relative;flex:1 1 auto;min-height:300px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
+/* Only the sheet shrinks when space runs short; the rows above and below it keep their full height,
+   so the sheet can never cover the Spell row. */
+.top,.ladder,.cue,.note{flex-shrink:0}
+.board{position:relative;flex:1 1 auto;min-height:220px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
   background-color:var(--sheet);
   background-image:linear-gradient(var(--grid) 1px, transparent 1px),linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size:22px 22px;background-position:-1px -1px}
@@ -136,10 +170,13 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 }
 .trail{fill:none;stroke:var(--trail);stroke-width:calc(var(--sw) * 1.35);stroke-linecap:round;opacity:.9}
 
-/* Result card */
-.result{position:absolute;inset:0;display:grid;place-items:center;padding:16px;
+/* Result card. It scrolls inside the sheet if the sheet is short. */
+.result{position:absolute;inset:0;display:flex;overflow-y:auto;padding:16px;
   background:color-mix(in srgb, var(--sheet) 55%, transparent)}
-.panel{width:min(390px,100%);box-sizing:border-box;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;
+/* Ignores touches for a moment after it appears, so the tap that finished the game
+   can't land on a button that has just opened under the finger. */
+.result.arming{pointer-events:none}
+.panel{margin:auto;width:min(390px,100%);box-sizing:border-box;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;
   padding:22px 22px 16px;box-shadow:0 14px 36px var(--shadow);display:grid;gap:12px}
 .eyebrow{margin:0;font:800 12px/1 var(--font-display);font-stretch:85%;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .big{margin:0;font:600 50px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -149,6 +186,10 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 .compare{margin:0;padding-top:12px;border-top:1px solid var(--rule);font-size:15px;line-height:1.45;color:var(--ink)}
 .compare .spelled{font-family:var(--font-display);font-weight:850;font-stretch:75%;font-size:26px;letter-spacing:.06em;color:var(--trail);display:block;margin-top:2px}
 .compare span{display:block;color:var(--muted);font-size:13.5px;margin-top:4px}
+.outcome{margin:0;display:grid;gap:4px;font-size:14px;line-height:1.4;color:var(--muted)}
+.outcome strong{font:850 26px/1.05 var(--font-display);font-stretch:75%;color:var(--ink)}
+.outcome.up strong{color:var(--trail)}
+.outcome.warn strong,.outcome.down strong{color:var(--error)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 .note{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted)}
@@ -158,18 +199,44 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
   .controls{order:2;width:100%}
   .stats{order:3;width:100%;margin-left:0;justify-content:space-between}
   .prompt{min-height:2.8em}
+  .prompt.compact{min-height:0}
+  .prompt.compact > .long{display:none}
+  .prompt.compact > .short{display:block}
+}
+/* Short phone screens: the footnote goes, so the sheet keeps its size. */
+@media (max-width:680px) and (max-height:720px){
+  .note{display:none}
 }
 @media (max-width:440px){
   .seg button small{display:none}
   .seg button{padding:9px 11px}
   .tiles span{width:1.55em;font-size:14px}
+  .ladder .opt{display:none}
+  .rungs{gap:2px}
+  .rungs li{min-width:24px;padding-inline:2px}
+}
+@media (max-height:760px){
+  .panel{gap:9px;padding:16px 18px 12px}
+  .big{font-size:40px}
+}
+/* Small screens: the result card covers the whole screen instead of just the sheet, so it fits. */
+@media (max-height:760px) and (max-width:680px){
+  .result{position:fixed;z-index:5;
+    padding:max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+            max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))}
+}
+@media (max-width:380px){
+  .top{gap:10px 12px}
+  .brand{font-size:23px}
+  .logo{width:38px;height:22px}
 }
 @media (prefers-reduced-motion: reduce){
   .node.miss .inner{animation:none}
-  .node .ring,.stats dd,.tiles span{transition:none}
+  .node .ring,.stats dd,.tiles span,.rungs li,.dots i{transition:none}
 }
 </style>
-
+</head>
+<body>
 <div class="app">
   <header class="top">
     <h1 class="brand">
@@ -185,8 +252,9 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
         <button id="partA" type="button" aria-pressed="true">Part A <small>1-2-3</small></button>
         <button id="partB" type="button" aria-pressed="false">Part B <small>1-A-2-B</small></button>
         <button id="partW" type="button" aria-pressed="false">Word <small>1-W-2-O</small></button>
+        <button id="partL" type="button" aria-pressed="false">Ladder <small>5→6→7</small></button>
       </div>
-      <div class="seg" role="group" aria-label="Board size">
+      <div class="seg" id="sizeSeg" role="group" aria-label="Board size">
         <button id="lenPractice" type="button" aria-pressed="false">Practice <small>8</small></button>
         <button id="lenFull" type="button" aria-pressed="true">Full test <small id="fullCount">25</small></button>
       </div>
@@ -198,6 +266,18 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
       <div><dt>Connected</dt><dd id="progress">0/25</dd></div>
     </dl>
   </header>
+
+  <section class="ladder" id="ladder" aria-label="Ladder" hidden>
+    <div class="grp">
+      <span class="lbl opt">Letters</span>
+      <ol class="rungs" id="rungs"></ol>
+    </div>
+    <div class="grp" title="Words in a row with more than 2 errors. Three in a row takes away a letter.">
+      <span class="lbl">3+ errors</span>
+      <span class="dots" id="dots" role="img" aria-label="0 of 3"><i></i><i></i><i></i></span>
+    </div>
+    <button id="ladRestart" class="btn plain small" type="button">Restart at 5</button>
+  </section>
 
   <div class="cue">
     <p class="prompt" id="prompt"></p>
@@ -217,6 +297,7 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
         <p class="big" id="resTime">0:00.0</p>
         <p class="facts" id="resFacts"></p>
         <p class="compare" id="resCompare"></p>
+        <p class="outcome" id="resOutcome" hidden><strong id="resOutHead"></strong><span id="resOutText"></span></p>
         <div class="actions">
           <button id="resNew" class="btn primary" type="button">New board</button>
           <button id="resSwitch" class="btn" type="button">Try Part B</button>
@@ -226,7 +307,10 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
     </div>
   </main>
 
-  <p class="note">Modeled on the Trail Making Test used in neuropsychology. Times here are for practice and fun, not a clinical score.</p>
+  <p class="note">
+    <span id="noteBase">Modeled on the Trail Making Test used in neuropsychology. Times here are for practice and fun, not a clinical score.</span>
+    <span id="noteLadder" hidden>Ladder starts at 5 letters. A word with no errors adds a letter, a word with errors keeps the same length, and 3 words in a row with more than 2 errors take a letter away.</span>
+  </p>
 </div>
 
 <script>
@@ -236,44 +320,136 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
   const svg = $('svg'), board = $('board');
   const reduceMotion = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
 
-  // Word bank. Only words with no repeated letters are kept, so each letter appears on exactly one circle.
-  const isogram = w => new Set(w).size === w.length;
-  const WORDS = {
-    practice: ('BIRD CAKE DUSK FROG GLOW HIKE JUMP KITE LION MOTH NEST PINK QUIZ ROSE SNOW TUBA VOLT WAVE YARN ZINC ' +
-               'CORN DESK FARM GOLD HAWK MILK PARK SHIP TRAY WOLF BEAR COLD DRUM FERN GUST HELM IRON JOKE LEAF MINT ' +
-               'NAVY OPAL PLUM RAIN SALT TIDE VINE WIND YOLK FAWN CLAY KELP')
-      .split(' ').filter(w => w.length === 4 && isogram(w)),
-    full: ('BLACKSMITH DOWNSTREAM LUMBERJACK PATHFINDER COMPATIBLE PLAYGROUND BACKGROUND CAMPGROUND AMBIDEXTROUS ' +
-           'THUNDERCLAP DUMBWAITER NIGHTCLUB FLYSWATER TRAMPOLINE BUCKWHEAT QUICKSTEP GUNPOWDER DRAGONFLY COUNTRYSIDE ' +
-           'HARMONICS STOCKPILE TRUCKLOADS JACKFRUIT BLUEPRINT PITCHFORK SHIPWRECK MAGNETIC FLAMINGO SANDWICH HOSPITAL ' +
-           'COMPUTER BIRTHDAY DOLPHINS KEYBOARD UNFORGIVABLE ROUNDTABLE CUSTOMER DAYLIGHTS CHEMISTRY WORKBENCH SPECTRUM ' +
-           'PAINTBRUSH FRUITCAKE SIDEWALK SNOWDRIFT NIGHTMARES CORNFLAKES PUNCHBOWL SKYDIVER')
-      .split(' ').filter(w => w.length >= 8 && w.length <= 12 && isogram(w))
+  // Word bank, by length. Every word uses each letter once, so each letter appears on exactly one circle.
+  // Word mode uses the 4-letter words (Practice) and the 8–12 letter words (Full test).
+  // Ladder mode uses whichever length you're on, from 3 to 12.
+  const WORD_LISTS = {
+    3: `ACT AGE AIM AIR ANT APE ARM ART ASK BAG BAT BED BIG BIN BIT BOW BOX BUD BUG BUN BUS BUY CAB CAN CAP CAR CAT
+        COB COT COW CRY CUB CUP CUT DAY DEN DIG DIM DOG DOT DRY EAR EAT ELF FAN FAR FIG FIN FIT FLY FOG FOX FRY FUN FUR
+        GAP GAS GEM GUM GYM HAT HAY HEN HIP HOP HOT HUG HUT ICE ICY INK JAM JAR JAW JET JOB JOG JOY KEY KID KIT LAB LAP
+        LEG LID LIP LOG LOT MAP MAT MIX MOP MUD NAP NET NUT OAK OAR OAT OIL ONE ORB OWL PAN PAW PEA PEN PET PIE PIG PIN
+        POT RAG RAM RAY RED RIB RUG RUN SAW SEA SIX SKY SOY SPY SUN TAG TAN TAP TEA TEN TIN TIP TOE TOP TOY TUB TWO VAN
+        VET WAX WEB WET WIG WIN YAK YAM YES ZIP`,
+    4: `BIRD CAKE DUSK FROG GLOW HIKE JUMP KITE LION MOTH NEST PINK QUIZ ROSE SNOW TUBA VOLT WAVE YARN ZINC CORN DESK
+        FARM GOLD HAWK MILK PARK SHIP TRAY WOLF BEAR COLD DRUM FERN GUST HELM IRON JOKE LEAF MINT NAVY OPAL PLUM RAIN
+        SALT TIDE VINE WIND YOLK FAWN CLAY KELP BAKE BAND BARK BEAN BELT BIKE BLUE BOAT BOLT BONE BURN CALF CAMP CAPE
+        CARD CART CHEF CHIN CHIP CITY CLAW CLUE COAT CODE COIN COMB CORD COZY CRAB CROW CUBE CURL DARK DART DATE DAWN
+        DICE DIME DIRT DIVE DOME DOVE DUCK DUNE DUST EARN EAST FACE FAME FIRE FISH FIST FLAG FLAT FOAM FOLD FORK FORM
+        FUEL GAME GATE GEAR GIFT GLUE GOAT GRAB GRIP HALF HAND HARP HEAT HERO HIDE HINT HOLD HOLE HOME HONK HOPE HORN
+        HOSE HOUR HUNT ICON IDEA INCH JUNK KIND KING KNIT KNOB KNOT LAMB LAMP LAND LANE LIME LINE LINK LIST LOAD LOAF
+        LOCK LOFT LOUD LUCK MAIL MAKE MALT MAZE MEAL MIST MOLE MOVE MULE NAIL NAME NOSE NOTE OVEN PACE PAGE PAIR PALM
+        PATH PEAK PEAR PICK PIER PINE PLAN PLAY PLOT PLUG POEM PONY PORT RACE RAFT RANK RICH RIDE RING ROAD ROBE ROCK
+        ROPE RUBY RUST SAFE SAIL SAND SCAR SEAL SHOE SHOP SIDE SIGN SILK SING SLED SLOW SNAP SOAP SOCK SOFA SOFT SONG
+        SOUP SPIN STAR STEM STOP SWAN SWIM TACO TAIL TALE TANK TAXI TEAM TIME TOAD TONE TOUR TOWN TRIM TUNE TWIG
+        UNIT VASE VERB VIEW WALK WARM WASP WHIP WIDE WILD WING WISE WISH WORD WORK WORM WRAP YAWN YEAR ZERO ZONE`,
+    5: `BACON BADGE BAKER BEACH BENCH BIRCH BLADE BLAND BLANK BLAST BLAZE BLEND BLIMP BLINK BLOCK BLOND BLUSH BOARD
+        BRAID BRAIN BRAKE BRAND BRAVE BREAD BRICK BRIDE BRING BRISK BROAD BROWN BRUSH BUNCH CABIN CAMEL CANDY CARGO
+        CHAIN CHAIR CHALK CHAMP CHANT CHART CHASE CHEAP CHEST CHIEF CHILD CHIMP CHOIR CHORD CHUNK CLAIM CLAMP CLASP
+        CLEAN CLEAR CLERK CLIMB CLING CLOAK CLOTH CLOUD CLOWN COAST CORAL COUNT CRAFT CRANE CRASH CRATE CRAWL CRAZY
+        CREAM CRISP CROWD CROWN CRUMB CRUSH CRUST DAILY DAIRY DAISY DANCE DEPTH DINER DIRTY DOUBT DOZEN DRAFT DRAIN
+        DRAWN DREAM DRIFT DRINK DRIVE DRONE DUSTY EARLY EARTH EIGHT EMPTY ENJOY EQUAL EXTRA FABLE FAINT FAIRY FAITH
+        FEAST FIELD FIGHT FINAL FLAME FLASH FLINT FLOAT FLOCK FLOUR FLUTE FOCUS FORCE FOUND FRAME FRESH FRONT FROST
+        FRUIT FUDGE GHOST GIANT GLIDE GLOBE GLOVE GRACE GRADE GRAIN GRAND GRANT GRAPE GRAPH GRASP GRAVY GREAT GRIND
+        GROUP GROWL GUARD GUEST GUIDE HABIT HAIRY HANDY HAUNT HEART HEAVY HINGE HOIST HONEY HORSE HOTEL HOUND HOUSE
+        HUMAN HUMID IDEAL INDEX INPUT IRONY IVORY JOINT JOKER JUICE JUMBO LANCE LATCH LAYER LEAFY LEMON LIGHT LIMBO
+        LODGE LOFTY LOGIC LUCKY LUNAR LUNCH LYRIC MAGIC MAJOR MANGO MANOR MAPLE MARCH MARSH MATCH MEDAL MERCY MIGHT
+        MINUS MOIST MOLDY MONEY MONTH MORAL MOUNT MOUSE MOUTH MOVIE MUSIC NICHE NIGHT NOBLE NOISY NORTH NOVEL NUDGE
+        OCEAN OFTEN OLIVE OPERA ORBIT OTHER OUNCE PAINT PANEL PARTY PASTE PATCH PEACH PEARL PHONE PIANO PILOT PINCH
+        PITCH PIXEL PLACE PLAID PLAIN PLANE PLANK PLANT PLATE PLUSH POINT POLAR PORCH POUCH POUND PRICE PRIDE PRINT
+        PRIZE PROBE PROUD PROVE QUACK QUAKE QUEST QUICK QUIET QUILT QUOTE RADIO RAINY RANCH RANGE RAPID RAVEN REACH
+        RHYME RIGHT RINSE RIVAL ROAST ROBIN ROCKY ROUGH ROUND ROUTE ROYAL RUSTY SAINT SANDY SAUCE SCALE SCARF
+        SCORE SCOUT SCRUB SHADE SHAKE SHAPE SHARE SHARK SHARP SHAVE SHELF SHINE SHIRT SHOCK SHORE SHORT SHOUT SHRUG
+        SIGHT SKATE SLANT SLATE SLICE SLIDE SLIME SLOPE SLOTH SMART SMILE SMOKE SNACK SNAIL SNAKE SNORE SOLAR SOUND
+        SOUTH SPACE SPADE SPARK SPICE SPINE SPORT SPRAY SQUID STACK STAGE STAIN STAIR STAMP STAND STEAK STING STOCK
+        STOMP STONE STORM STORY STOVE STRAW STRIP STUCK STUDY STUMP SUGAR SWAMP SWING SWORD TABLE TEACH TEMPO THANK
+        THICK THING THINK THORN THUMB TIGER TOKEN TORCH TOWEL TOWER TRACE TRACK TRADE TRAIL TRAIN TRASH TRIBE
+        TRICK TRUCK TULIP UNCLE UNDER UNITE VAULT VIDEO VINYL VIRUS VOCAL VOICE WAGON WAIST WALTZ WATCH WATER WHALE
+        WHEAT WHISK WHITE WIDTH WINDY WORLD WOUND WRIST YACHT YEAST YOUTH ZEBRA`,
+    6: `ACTION ADVICE ANCHOR BAKERY BANDIT BASKET BISHOP BLONDE BOUNCE BRANCH BREATH BRIDGE BRIGHT BUCKET BUDGET
+        BUNDLE CAMPER CANDLE CARPET CASTLE CHAPEL CLIENT CLOSET CLOUDY COMEDY COUSIN CRADLE CRAYON CRUISE CUSTOM
+        DANGER DESIGN DONKEY DOUBLE DRAGON DRIVEN FABRIC FACTOR FAMILY FATHER FIDGET FINGER FLIGHT FLOWER FOREST
+        FORGET FROZEN GARDEN GOBLIN GOLDEN GRAVEL GROUND GUITAR HANGER HOCKEY HUMBLE HUNGRY HUNTER INSECT ISLAND
+        JACKET JIGSAW JOCKEY JUMBLE JUNGLE KINDLE KNIGHT LAUNCH LEGACY LIZARD LOCKET MAGNET MANTIS MARBLE MARKET
+        MASTER MEADOW MINUTE MODERN MONKEY MOTHER NICKEL NORMAL OBJECT ORANGE ORCHID OXYGEN PARCEL PASTRY
+        PEANUT PENCIL PICKLE PIRATE PLANET PLAYER PLENTY POCKET POLISH POWDER PRINCE PUBLIC RACKET RANDOM REWIND
+        ROCKET RUSTIC SAFETY SAILOR SALMON SHADOW SHIELD SHRIMP SHOVEL SILENT SILVER SINGLE SLOGAN SOCKET SPIDER
+        SPRING SPROUT STABLE STORMY STRIPE SUNDAE SYMBOL THRONE TRAVEL TROPHY TURKEY TUXEDO UNFOLD
+        UNWRAP UPDATE VORTEX VOYAGE WALNUT WARMTH WINTER WIZARD YOGURT ZENITH`,
+    7: `BLANKET KITCHEN DOLPHIN PICTURE RAINBOW CHIMNEY PLASTIC MUSTARD UNIFORM FACTORY COMPANY HOLIDAY KINGDOM
+        JOURNEY FORTUNE MACHINE PANTHER LOBSTER CLOTHES MONSTER HAMSTER PROBLEM WEALTHY LEOPARD HYDRANT AUCTION
+        BLISTER CAPTION CHAPTER CHOWDER CLIMATE CRUMBLE CUSTARD EXPLAIN FASHION FIGHTER FORMULA HARMONY HISTORY
+        JOURNAL KETCHUP OUTLINE PACKING PADLOCK POULTRY PROVIDE PUBLISH SPECIAL STAPLER SUNDIAL TOURISM TROUBLE
+        UPRIGHT VAMPIRE VOLTAGE CAMPING PARKING SOLDIER MUSICAL CABINET COUNTRY FARMING GRAPHIC JUSTICE NOTEPAD
+        ORGANIC SKYLINE SUBJECT ARCHIVE DRAWING THUNDER SCHOLAR CURTAIN GRANITE DUSTPAN WHISPER CHARIOT COMPUTE
+        HOTCAKE JOYRIDE MAILBOX NOSTRIL SPINACH TRAMPLE WILDCAT WOMBATS
+        BRACKET CHEMIST FIREMAN HAIRCUT NUMBERS ORBITAL PROFILE STORAGE TEACUPS WARTHOG WHISTLE CAPTURE FURNACE
+        JACKPOT LAUNDRY OSTRICH FREIGHT GLIMPSE PLUMBER DYNAMIC EARTHLY FLOWERS HEXAGON NIGHTLY WALKING YOUNGER
+        RECLAIM PLANETS`,
+    8: `COMPUTER BIRTHDAY DOLPHINS KEYBOARD CUSTOMER SPECTRUM SIDEWALK SKYDIVER MAGNETIC FLAMINGO SANDWICH HOSPITAL
+        CUPBOARD SHOUTING NIGHTCAP BACKFIRE CHAMPION PLATINUM HARMONIC DIALOGUE CAMPFIRE FLOUNDER SHIPMATE PLUMBING
+        CURTAINS FROSTING FLASHING MAJORITY BLOWFISH CHARMING CLOTHING COMPLAIN DAUGHTER DUMPLING GRADIENT HANDSOME
+        MONARCHY OUTBREAK OVERCAST POSTCARD QUESTION ROMANTIC SPORTING WATCHDOG YOURSELF BANKRUPT BLACKOUT CHIPMUNK
+        GOLDFISH INTERVAL JOKINGLY SUNLIGHT SHIPYARD FLAGSHIP TRIANGLE MOTHERLY FATHERLY CRAYFISH HYDRANTS CORNMEAL
+        PUSHCART CLARINET DUCKLING SPRINKLE TOWNSHIP STARLING BLUSHING HOMEWARD BACKSTOP FORECAST PLAYTIME GRAPHICS
+        CROWDING STOMPING BRUSHING LUNCHBOX MUSTACHE PORTABLE TRAMPLED`,
+    9: `DRAGONFLY GUNPOWDER HARMONICS STOCKPILE JACKFRUIT BLUEPRINT PITCHFORK SHIPWRECK NIGHTCLUB PUNCHBOWL FRUITCAKE
+        SNOWDRIFT WORKBENCH CHEMISTRY QUICKSTEP BUCKWHEAT LOCKSMITH DRUMSTICK WRISTBAND BOYFRIEND LIFEGUARD BLACKOUTS
+        BACKFIRES FIRSTHAND WATCHDOGS JUNKYARDS WORDSMITH SHORTCAKE BIRTHDAYS CHAMPIONS COMPUTERS FLAMINGOS KEYBOARDS
+        DUMPLINGS ALGORITHM CHIPMUNKS SUNFLOWER DOWNRIGHT CORNFIELD SCRAMBLED AFTERGLOW GODFATHER DUCKLINGS COPYRIGHT
+        YARDSTICK STEPCHILD HAZELNUTS BLACKTOPS`,
+    10: `BLACKSMITH DOWNSTREAM LUMBERJACK PATHFINDER COMPATIBLE PLAYGROUND BACKGROUND CAMPGROUND TRUCKLOADS NIGHTMARES
+        CORNFLAKES PAINTBRUSH PITCHFORKS COPYRIGHTS BANKRUPTCY FLASHPOINT HYPERBOLIC MISCOUNTED MOTHERLAND BOUNDARIES
+        THUMBSCREW DUPLICATES PRODUCTIVE AUTHORIZED MICROWAVES BLUEPRINTS BIRTHPLACE PLAYTHINGS SWORDFIGHT FLOWCHARTS
+        HOUSEPLANT COMPLAINTS CHARMINGLY STOCKPILED GODFATHERS FORMULATED CLOTHESPIN FISHMONGER AFTERSHOCK FORMIDABLE
+        COMPLAINED SYMPATHIZE DUMBWAITER TRAMPOLINE NIGHTCLUBS SHOPLIFTER STEPFAMILY HYDROPLANE JUXTAPOSED UNSOCIABLE`,
+    11: `PATHFINDERS CAMPGROUNDS BACKGROUNDS PLAYGROUNDS LUMBERJACKS DUMBWAITERS TRAMPOLINES COUNTRYSIDE PLAYWRIGHTS
+        WORKMANSHIP HYDROPLANES DRAGONFLIES DISTURBANCE COPYRIGHTED PREDICTABLY THUNDERCLAP COUNTERPLAY MOTHERLANDS
+        BIRTHPLACES BLACKTHORNS`,
+    12: `UNFORGIVABLE UNPROFITABLE AMBIDEXTROUS THUNDERCLAPS DUMBSTRICKEN UNFORGIVABLY UNPROFITABLY COUNTERPLAYS`
   };
-  const bag = { practice:[], full:[] };
-  let lastWord = '';
-  function nextWord(len){
-    if (!bag[len].length) {
-      const a = WORDS[len].slice();
+  const isogram = w => new Set(w).size === w.length;
+  const BANK = {};
+  for (const [n, text] of Object.entries(WORD_LISTS)) {
+    BANK[n] = [...new Set(text.trim().split(/\s+/))].filter(w => /^[A-Z]+$/.test(w) && w.length === +n && isogram(w));
+  }
+  // 'practice' and 'full' are Word mode; 'L5', 'L6' … are Ladder lengths.
+  const pool = key => key === 'practice' ? BANK[4]
+    : key === 'full' ? [8, 9, 10, 11, 12].flatMap(n => BANK[n])
+    : BANK[key.slice(1)];
+  // Each key deals its words in a shuffled order, so a word only comes back once the rest have been used.
+  const bags = {}, lastWords = {};
+  function nextWord(key){
+    if (!bags[key] || !bags[key].length) {
+      const a = pool(key).slice();
       for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-      if (a.length > 1 && a[a.length - 1] === lastWord) [a[0], a[a.length - 1]] = [a[a.length - 1], a[0]];
-      bag[len] = a;
+      if (a.length > 1 && a[a.length - 1] === lastWords[key]) [a[0], a[a.length - 1]] = [a[a.length - 1], a[0]];
+      bags[key] = a;
     }
-    lastWord = bag[len].pop();
-    return lastWord;
+    return (lastWords[key] = bags[key].pop());
   }
 
+  // Ladder: starts at 5 letters. No errors: up a letter. Any errors: same length.
+  // Three words in a row with more than 2 errors: down a letter.
+  const LADDER = { min:3, max:12, start:5, rough:2, run:3 };
+  const LAD = { level:LADDER.start, strikes:0, top:LADDER.start };
+  try {
+    const t = parseInt(localStorage.getItem('trail-making-ladder-top'), 10);
+    if (t >= LADDER.min && t <= LADDER.max) LAD.top = Math.max(LAD.top, t);
+  } catch (e) {}
+  const saveTop = () => { try { localStorage.setItem('trail-making-ladder-top', String(LAD.top)); } catch (e) {} };
+
   const S = {
-    part:'A', len:'full', word:'', seq:[], pts:[], r:40, minD:140, W:1000, H:640,
+    part:'A', len:'full', word:'', wordKey:'', seq:[], pts:[], r:40, minD:140, W:1000, H:640,
     idx:0, started:false, done:false, t0:0, errors:0, raf:0, aspect:0,
     nodes:[], trailG:null, promptTimer:0
   };
+  const isWordMode = () => S.part === 'W' || S.part === 'L';
   const sessionTimes = {};
   let best = {};
   try { best = JSON.parse(localStorage.getItem('trail-making-best') || '{}') || {}; } catch (e) { best = {}; }
   const saveBest = () => { try { localStorage.setItem('trail-making-best', JSON.stringify(best)); } catch (e) {} };
 
-  // Word mode: whether letters in the word strip light up as they're connected.
+  // Word modes: whether letters in the word strip light up as they're connected.
   let highlight = true;
   try { highlight = localStorage.getItem('trail-making-highlight') !== 'off'; } catch (e) { highlight = true; }
   function applyHighlight(){
@@ -287,6 +463,83 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
   });
   applyHighlight();
 
+  // The ladder strip: one rung per word length.
+  for (let n = LADDER.min; n <= LADDER.max; n++) {
+    const li = document.createElement('li');
+    li.textContent = n;
+    li.dataset.n = n;
+    $('rungs').appendChild(li);
+  }
+  function renderLadder(){
+    for (const li of $('rungs').children) {
+      const n = +li.dataset.n;
+      li.classList.toggle('on', n === LAD.level);
+      li.classList.toggle('reached', n !== LAD.level && n <= LAD.top);
+      if (n === LAD.level) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    }
+    $('rungs').setAttribute('aria-label', 'Word length ' + LAD.level + ' letters. Highest so far ' + LAD.top + '.');
+    [...$('dots').children].forEach((d, i) => d.classList.toggle('hit', i < LAD.strikes));
+    $('dots').setAttribute('aria-label', LAD.strikes + ' of ' + LADDER.run + ' words in a row with more than ' + LADDER.rough + ' errors');
+    $('ladRestart').disabled = LAD.level === LADDER.start && LAD.strikes === 0;
+  }
+
+  // Applies one finished word to the ladder and says what happened.
+  function climb(errors){
+    const from = LAD.level;
+    let kind;
+    if (errors === 0) {
+      LAD.strikes = 0;
+      if (LAD.level < LADDER.max) { LAD.level++; kind = 'up'; } else kind = 'top';
+    } else if (errors <= LADDER.rough) {
+      LAD.strikes = 0;
+      kind = 'stay';
+    } else {
+      LAD.strikes++;
+      if (LAD.strikes >= LADDER.run) {
+        LAD.strikes = 0;
+        if (LAD.level > LADDER.min) { LAD.level--; kind = 'down'; } else kind = 'floor';
+      } else kind = 'strike';
+    }
+    const newTop = LAD.level > LAD.top;
+    if (newTop) { LAD.top = LAD.level; saveTop(); }
+    renderLadder();
+    return { kind, from, to:LAD.level, errors, strikes:LAD.strikes, newTop };
+  }
+
+  function describeStep(o){
+    const e = o.errors === 0 ? 'No errors' : o.errors + (o.errors === 1 ? ' error' : ' errors');
+    const at = n => n + ' letters';
+    switch (o.kind) {
+      case 'up':
+        return { tone:'up', head:'Up to ' + at(o.to),
+                 text:'No errors, so you go up a letter.' + (o.newTop ? ' That’s your highest rung so far.' : '') };
+      case 'top':
+        return { tone:'up', head:'Stay at ' + at(o.to),
+                 text:'No errors at ' + at(LADDER.max) + ', the top of the ladder.' };
+      case 'stay':
+        return { tone:'', head:'Stay at ' + at(o.to), text:e + ', so the length stays the same.' };
+      case 'strike':
+        return { tone:'warn', head:'Stay at ' + at(o.to),
+                 text:e + '. That’s ' + (o.strikes === 1 ? '1 word' : o.strikes + ' words in a row') +
+                   ' with more than 2 errors. ' +
+                   (o.to === LADDER.min ? at(LADDER.min) + ' is the shortest length.'
+                    : o.strikes === 1 ? 'Three in a row take away a letter.'
+                    : 'One more takes away a letter.') };
+      case 'down':
+        return { tone:'down', head:'Down to ' + at(o.to),
+                 text:e + '. That’s 3 words in a row with more than 2 errors, so you go down a letter.' };
+      default:
+        return { tone:'down', head:'Stay at ' + at(o.to),
+                 text:e + '. That’s 3 words in a row with more than 2 errors, but ' + at(LADDER.min) + ' is the shortest length.' };
+    }
+  }
+
+  function restartLadder(){
+    LAD.level = LADDER.start;
+    LAD.strikes = 0;
+    newBoard();
+  }
+
   function rule(){
     if (S.part === 'A') return 'Connect the numbers in order: <b>1 → 2 → 3 → 4 …</b>';
     if (S.part === 'B') return 'Alternate numbers and letters: <b>1 → A → 2 → B → 3 → C …</b>';
@@ -299,7 +552,7 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
       const n = S.len === 'full' ? 25 : 8;
       return Array.from({ length:n }, (_, i) => String(i + 1));
     }
-    if (S.part === 'W') {
+    if (isWordMode()) {
       // 1-W-2-O-3-R-4-D: one number before each letter of the word.
       return [...S.word].flatMap((ch, i) => [String(i + 1), ch]);
     }
@@ -346,9 +599,9 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
 
   function renderWordStrip(){
     const box = $('word'), tiles = $('tiles');
-    box.hidden = S.part !== 'W';
+    box.hidden = !isWordMode();
     tiles.innerHTML = '';
-    if (S.part !== 'W') return;
+    if (!isWordMode()) return;
     box.setAttribute('aria-label', 'Word to spell: ' + S.word);
     [...S.word].forEach(ch => {
       const s = document.createElement('span');
@@ -357,15 +610,29 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
     });
   }
 
+  // Shows the controls and footnote for the current mode.
+  function renderChrome(){
+    const ladder = S.part === 'L';
+    $('sizeSeg').hidden = ladder;
+    $('ladder').hidden = !ladder;
+    $('noteBase').hidden = ladder;
+    $('noteLadder').hidden = !ladder;
+    $('newBoard').textContent = isWordMode() ? 'New word' : 'New board';
+    renderLadder();
+  }
+
   function newBoard(opts){
     const keepWord = opts && opts.keepWord;
     cancelAnimationFrame(S.raf);
     clearTimeout(S.promptTimer);
-    if (S.part === 'W' && !(keepWord && S.word)) S.word = nextWord(S.len);
+    renderChrome();
+    if (isWordMode()) {
+      const key = S.part === 'L' ? 'L' + LAD.level : S.len;
+      if (!(keepWord && S.word && S.wordKey === key)) { S.word = nextWord(key); S.wordKey = key; }
+    }
     S.seq = sequence();
     renderWordStrip();
     $('fullCount').textContent = S.part === 'W' && S.len === 'full' ? String(S.seq.length) : '25';
-    $('newBoard').textContent = S.part === 'W' ? 'New word' : 'New board';
     // Set the instruction line before measuring, so the board is sized with its final height.
     buildPrompt();
     setPrompt('ready');
@@ -427,30 +694,53 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
     if (kind === 'run') return rule();
     if (kind === 'start') return 'Start at <b>1</b> (marked BEGIN). The clock starts when you tap it.';
     if (kind === 'miss') return 'That one isn’t next. Keep going from <b>' + from + '</b>.';
+    if (S.part === 'L') return 'Done. Press New word for the next one.';
     return S.part === 'W'
       ? 'Done. Get a new word to go again.'
       : 'Done. Make a new board to go again, or switch to Part ' + (S.part === 'A' ? 'B' : 'A') + '.';
+  }
+  // One-line versions for phones in the word modes.
+  function promptShort(kind, from){
+    const w = S.word;
+    if (kind === 'ready') return 'Tap <b>1</b> to start: <b>1 → ' + w[0] + ' → 2 → ' + w[1] + ' …</b>';
+    if (kind === 'run') return 'Alternate: <b>1 → ' + w[0] + ' → 2 → ' + w[1] + ' → 3 …</b>';
+    if (kind === 'start') return 'Start at <b>1</b>, marked BEGIN.';
+    if (kind === 'miss') return 'Not next. Keep going from <b>' + from + '</b>.';
+    return 'Done. Tap New word for another.';
   }
   // All messages are rendered at once (only one visible), so the line's height never changes during play.
   function buildPrompt(){
     const p = $('prompt');
     p.innerHTML = '';
+    p.classList.toggle('compact', isWordMode());
     const widest = S.seq.reduce((a, b) => (b.length > a.length ? b : a), '');
     PROMPT_KINDS.forEach(k => {
       const s = document.createElement('span');
       s.dataset.k = k;
+      s.className = 'long';
       s.innerHTML = promptHTML(k, widest);
       p.appendChild(s);
+      if (isWordMode()) {
+        const t = document.createElement('span');
+        t.dataset.k = k;
+        t.className = 'short';
+        t.innerHTML = promptShort(k, widest);
+        p.appendChild(t);
+      }
     });
   }
   function setPrompt(kind){
     const p = $('prompt');
     clearTimeout(S.promptTimer);
     p.classList.toggle('warn', kind === 'miss' || kind === 'start');
-    const target = p.querySelector('[data-k="' + kind + '"]');
+    const target = p.querySelector('.long[data-k="' + kind + '"]');
     if (!target) return;
-    if (kind === 'miss') target.innerHTML = promptHTML('miss', S.seq[S.idx - 1]);
-    for (const s of p.children) s.classList.toggle('show', s === target);
+    const short = p.querySelector('.short[data-k="' + kind + '"]');
+    if (kind === 'miss') {
+      target.innerHTML = promptHTML('miss', S.seq[S.idx - 1]);
+      if (short) short.innerHTML = promptShort('miss', S.seq[S.idx - 1]);
+    }
+    for (const s of p.children) s.classList.toggle('show', s.dataset.k === kind);
     $('live').textContent = target.textContent;
     if (kind === 'start') S.promptTimer = setTimeout(() => setPrompt('ready'), 2200);
     if (kind === 'miss') S.promptTimer = setTimeout(() => { if (!S.done) setPrompt('run'); }, 1800);
@@ -504,7 +794,7 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
     if (i > 0) { S.nodes[i - 1].classList.remove('current'); drawTrail(S.pts[i - 1], S.pts[i]); }
     n.classList.add('done', 'current');
     n.setAttribute('aria-label', 'Circle ' + S.seq[i] + ', connected');
-    if (S.part === 'W' && i % 2 === 1) {
+    if (isWordMode() && i % 2 === 1) {
       const tile = $('tiles').children[(i - 1) / 2];
       if (tile) tile.classList.add('on');
     }
@@ -530,23 +820,43 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
     cancelAnimationFrame(S.raf);
     const ms = performance.now() - S.t0;
     $('time').textContent = fmt(ms);
-    const key = S.part + '-' + S.len;
-    // Word lengths vary, so Word mode tracks pace (time per circle) instead of total time.
-    const score = S.part === 'W' ? ms / S.seq.length : ms;
+    const key = S.part === 'L' ? 'L-' + S.word.length : S.part + '-' + S.len;
+    // Word lengths vary, so the word modes track pace (time per circle) instead of total time.
+    const score = isWordMode() ? ms / S.seq.length : ms;
     sessionTimes[key] = score;
     const prev = best[key];
     const isBest = !prev || score < prev;
     if (isBest) { best[key] = score; saveBest(); }
+    const step = S.part === 'L' ? climb(S.errors) : null;
     setPrompt('done');
-    showResult(ms, score, isBest, prev);
+    showResult(ms, score, isBest, prev, step);
   }
 
-  function showResult(ms, score, isBest, prev){
+  function showResult(ms, score, isBest, prev, step){
     const sizeName = S.len === 'full' ? 'full test' : 'practice board';
     const errText = S.errors === 0 ? '<span><b>No errors</b></span>' : '<span><b>' + S.errors + '</b> error' + (S.errors === 1 ? '' : 's') + '</span>';
     $('resTime').textContent = fmt(ms);
+    $('resOutcome').hidden = true;
+    $('resSwitch').hidden = false;
 
-    if (S.part === 'W') {
+    if (S.part === 'L') {
+      const n = S.word.length;
+      $('resEyebrow').textContent = n + '-letter word complete';
+      let bestText;
+      if (isBest && prev) bestText = '<span class="new">New best pace for ' + n + ' letters</span><span>was ' + pace(prev) + '</span>';
+      else if (isBest) bestText = '<span>First pace recorded for ' + n + ' letters</span>';
+      else bestText = '<span>Best at ' + n + ' letters <b>' + pace(best['L-' + n]) + '</b></span>';
+      $('resFacts').innerHTML = errText + '<span><b>' + pace(score) + '</b> per circle</span>' + bestText;
+      $('resCompare').innerHTML = 'You spelled <span class="spelled">' + S.word + '</span>';
+      const o = describeStep(step);
+      $('resOutcome').className = 'outcome' + (o.tone ? ' ' + o.tone : '');
+      $('resOutHead').textContent = o.head;
+      $('resOutText').textContent = o.text;
+      $('resOutcome').hidden = false;
+      $('resNew').textContent = 'Next word';
+      $('resSwitch').textContent = 'Restart at ' + LADDER.start;
+      $('resSwitch').hidden = LAD.level === LADDER.start && LAD.strikes === 0;
+    } else if (S.part === 'W') {
       $('resEyebrow').textContent = S.len === 'full' ? 'Word complete' : 'Practice word complete';
       let bestText;
       if (isBest && prev) bestText = '<span class="new">New best pace</span><span>was ' + pace(prev) + '</span>';
@@ -581,23 +891,28 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
       $('resNew').textContent = 'New board';
       $('resSwitch').textContent = 'Try Part ' + other;
     }
-    $('result').hidden = false;
+    const res = $('result');
+    res.classList.add('arming');
+    res.hidden = false;
+    clearTimeout(res._t);
+    res._t = setTimeout(() => res.classList.remove('arming'), 450);
     $('resNew').focus({ preventScroll:true });
+    res.scrollTop = 0;
   }
 
-  function setPart(p){
+  function applyPart(p){
     S.part = p;
-    $('partA').setAttribute('aria-pressed', String(p === 'A'));
-    $('partB').setAttribute('aria-pressed', String(p === 'B'));
-    $('partW').setAttribute('aria-pressed', String(p === 'W'));
-    newBoard();
+    for (const [id, v] of [['partA', 'A'], ['partB', 'B'], ['partW', 'W'], ['partL', 'L']]) {
+      $(id).setAttribute('aria-pressed', String(p === v));
+    }
   }
-  function setLen(l){
+  function applyLen(l){
     S.len = l;
     $('lenPractice').setAttribute('aria-pressed', String(l === 'practice'));
     $('lenFull').setAttribute('aria-pressed', String(l === 'full'));
-    newBoard();
   }
+  function setPart(p){ applyPart(p); newBoard(); }
+  function setLen(l){ applyLen(l); newBoard(); }
 
   // Input
   svg.addEventListener('pointerdown', e => {
@@ -618,11 +933,16 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
   $('partA').addEventListener('click', () => setPart('A'));
   $('partB').addEventListener('click', () => setPart('B'));
   $('partW').addEventListener('click', () => setPart('W'));
+  $('partL').addEventListener('click', () => setPart('L'));
   $('lenPractice').addEventListener('click', () => setLen('practice'));
   $('lenFull').addEventListener('click', () => setLen('full'));
   $('newBoard').addEventListener('click', () => newBoard());
+  $('ladRestart').addEventListener('click', restartLadder);
   $('resNew').addEventListener('click', () => newBoard());
-  $('resSwitch').addEventListener('click', () => setPart(S.part === 'A' ? 'B' : S.part === 'B' ? 'A' : 'B'));
+  $('resSwitch').addEventListener('click', () => {
+    if (S.part === 'L') restartLadder();
+    else setPart(S.part === 'A' ? 'B' : S.part === 'B' ? 'A' : 'B');
+  });
   $('resClose').addEventListener('click', () => { $('result').hidden = true; $('newBoard').focus({ preventScroll:true }); });
 
   // Refit the sheet to the screen until the clock starts (keeping the same word).
@@ -631,7 +951,7 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
     new ResizeObserver(() => {
       clearTimeout(rt);
       rt = setTimeout(() => {
-        if (S.started || S.done) return;
+        if (S.started || S.done || !S.seq.length) return;
         const rect = board.getBoundingClientRect();
         if (rect.width < 50 || rect.height < 50) return;
         const a = rect.height / rect.width;
@@ -640,8 +960,21 @@ button:focus-visible{outline:2px solid var(--trail);outline-offset:2px}
     }).observe(board);
   }
 
-  newBoard();
+  // When the page is updated while open, keep the mode and the ladder position.
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({ part:S.part, len:S.len, level:LAD.level, strikes:LAD.strikes }));
+  const boot = d => {
+    d = d || {};
+    if (d.len === 'practice' || d.len === 'full') applyLen(d.len);
+    if (['A', 'B', 'W', 'L'].includes(d.part)) applyPart(d.part);
+    if (Number.isInteger(d.level) && d.level >= LADDER.min && d.level <= LADDER.max) LAD.level = d.level;
+    if (Number.isInteger(d.strikes) && d.strikes >= 0 && d.strikes < LADDER.run) LAD.strikes = d.strikes;
+    newBoard();
+  };
+  if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 })();
 </script>
+</body>
+</html>
 
 </body></html>
